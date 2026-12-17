@@ -26,6 +26,9 @@ export function manejarError(e: unknown) {
   if (codigoPg === '23503') {
     return NextResponse.json({ error: 'El registro está relacionado con otros datos' }, { status: 400 })
   }
+  if (codigoPg?.startsWith('22')) {
+    return NextResponse.json({ error: 'Algún dato tiene un formato inválido' }, { status: 400 })
+  }
   console.error(e)
   return NextResponse.json({ error: 'Error interno del servidor' }, { status: 500 })
 }
