@@ -1,0 +1,20 @@
+{
+  "name": "turnoya",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "turnoya",
+      "emailAndPassword": {
+        "enabled": true
+      }
+    }
+  }
+}
