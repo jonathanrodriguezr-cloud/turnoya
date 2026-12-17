@@ -18,3 +18,20 @@ export async function query<T extends pg.QueryResultRow>(sql: string, params: un
   const result = await pool.query<T>(sql, params)
   return result.rows
 }
+
+// Ejecuta varias consultas como una sola unidad: o se guardan todas o ninguna
+export async function transaccion<T>(fn: (cliente: pg.PoolClient) => Promise<T>): Promise<T> {
+  const pool = await getPool()
+  const cliente = await pool.connect()
+  try {
+    await cliente.query('begin')
+    const resultado = await fn(cliente)
+    await cliente.query('commit')
+    return resultado
+  } catch (e) {
+    await cliente.query('rollback')
+    throw e
+  } finally {
+    cliente.release()
+  }
+}
