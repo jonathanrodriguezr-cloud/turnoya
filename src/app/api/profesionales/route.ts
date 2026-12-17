@@ -1,6 +1,7 @@
 import { NextResponse, connection } from 'next/server'
 import { listarProfesionales, crearProfesional } from '@/server/services/profesionales.service'
 import { manejarError, leerJson } from '@/server/errors'
+import { requerirAdmin } from '@/server/auth'
 
 export async function GET() {
   await connection()
@@ -13,7 +14,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    // TODO: exigir rol admin (bloque de autenticación)
+    await requerirAdmin()
     const body = await leerJson(req)
     return NextResponse.json(await crearProfesional(body), { status: 201 })
   } catch (e) {
