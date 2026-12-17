@@ -1,14 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-marca-50: #fff8eb;
-  --color-marca-100: #feebc7;
-  --color-marca-500: #d97706;
-  --color-marca-600: #b45309;
-  --color-marca-700: #92400e;
+  /* Paleta TurnoYa */
+  --color-crema: #FBF8F3;
+  --color-tinta: #14213D;
+  --color-linea: #E7E1D6;
+  --color-marca-50: #FDF1EC;
+  --color-marca-100: #FBE0D6;
+  --color-marca-500: #E4572E;
+  --color-marca-600: #C2410C;
+  --color-marca-700: #9A3412;
+
+  /* Tipografías */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-oswald), 'Arial Narrow', sans-serif;
 }
 
 body {
-  @apply bg-stone-50 text-stone-900 antialiased;
+  @apply bg-crema text-tinta antialiased;
 }

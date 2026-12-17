@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { LogOut, Menu, Scissors, User, X } from 'lucide-react'
 import { obtenerYo } from '@/lib/api'
 import { backend } from '@/lib/backend'
 import type { Yo } from '@/lib/tipos'
@@ -27,76 +28,89 @@ export default function Navbar() {
 
   const enlaces = [
     { href: '/', texto: 'Inicio', visible: true },
-    { href: '/reservar', texto: 'Reservar', visible: true },
     { href: '/mis-citas', texto: 'Mis citas', visible: !!yo },
     { href: '/admin', texto: 'Admin', visible: yo?.rol === 'admin' },
   ].filter((e) => e.visible)
 
   const claseEnlace = (href: string) =>
-    `rounded-lg px-3 py-2 text-sm transition ${
-      ruta === href ? 'bg-marca-50 font-medium text-marca-700' : 'text-stone-600 hover:bg-stone-100'
+    `font-display text-sm uppercase tracking-wide transition ${
+      ruta === href ? 'text-marca-600' : 'text-tinta hover:text-marca-600'
     }`
 
+  const botonReservar =
+    'rounded-full bg-marca-600 px-5 py-2 font-display text-sm uppercase tracking-wide text-white transition hover:bg-marca-700'
+
   return (
-    <header className="sticky top-0 z-20 border-b border-stone-200 bg-white">
+    <header className="sticky top-0 z-20 border-b border-linea bg-crema">
       <nav className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-marca-600 text-white">✂</span>
-          TurnoYa
+        {/* Logo */}
+        <Link href="/" className="flex items-center gap-2" aria-label="TurnoYa, ir al inicio">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-marca-600 text-white">
+            <Scissors size={18} aria-hidden="true" />
+          </span>
+          <span className="font-display text-xl uppercase tracking-wide">TurnoYa</span>
         </Link>
 
         {/* Escritorio y tablet */}
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="hidden items-center gap-6 md:flex">
           {enlaces.map((e) => (
             <Link key={e.href} href={e.href} className={claseEnlace(e.href)}>
               {e.texto}
             </Link>
           ))}
           {yo ? (
-            <>
-              <span className="ml-3 text-sm text-stone-500">{yo.nombre}</span>
-              <button onClick={salir} className="ml-2 rounded-lg border border-stone-300 px-3 py-2 text-sm hover:bg-stone-100">
-                Salir
+            <div className="flex items-center gap-3 border-l border-linea pl-6">
+              <span className="flex items-center gap-1.5 text-sm text-slate-600">
+                <User size={16} aria-hidden="true" />
+                {yo.nombre}
+              </span>
+              <button onClick={salir} aria-label="Cerrar sesión" title="Cerrar sesión"
+                className="rounded-full p-2 text-slate-600 transition hover:bg-linea hover:text-tinta">
+                <LogOut size={16} aria-hidden="true" />
               </button>
-            </>
+            </div>
           ) : (
-            <Link href="/login" className="ml-2 rounded-lg bg-marca-600 px-4 py-2 text-sm font-medium text-white hover:bg-marca-700">
+            <Link href="/login" className={claseEnlace('/login')}>
               Ingresar
             </Link>
           )}
+          <Link href="/reservar" className={botonReservar}>
+            Reservar
+          </Link>
         </div>
 
         {/* Botón de menú en móvil */}
         <button
-          className="rounded-lg p-2 text-stone-700 hover:bg-stone-100 md:hidden"
-          aria-label="Abrir menú"
+          className="rounded-full p-2 text-tinta transition hover:bg-linea md:hidden"
+          aria-label={abierto ? 'Cerrar menú' : 'Abrir menú'}
           aria-expanded={abierto}
           onClick={() => setAbierto(!abierto)}
         >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-            {abierto ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-          </svg>
+          {abierto ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
         </button>
       </nav>
 
       {/* Menú desplegable en móvil */}
       {abierto && (
-        <div className="border-t border-stone-200 px-4 py-3 md:hidden">
-          <div className="flex flex-col gap-1">
+        <div className="border-t border-linea px-4 py-4 md:hidden">
+          <div className="flex flex-col gap-4">
             {enlaces.map((e) => (
               <Link key={e.href} href={e.href} className={claseEnlace(e.href)}>
                 {e.texto}
               </Link>
             ))}
             {yo ? (
-              <button onClick={salir} className="mt-2 rounded-lg border border-stone-300 px-3 py-2 text-left text-sm">
-                Salir ({yo.nombre})
+              <button onClick={salir} className="flex items-center gap-2 text-left text-sm text-slate-600">
+                <LogOut size={16} aria-hidden="true" /> Salir ({yo.nombre})
               </button>
             ) : (
-              <Link href="/login" className="mt-2 rounded-lg bg-marca-600 px-3 py-2 text-center text-sm font-medium text-white">
+              <Link href="/login" className={claseEnlace('/login')}>
                 Ingresar
               </Link>
             )}
+            <Link href="/reservar" className={`${botonReservar} text-center`}>
+              Reservar
+            </Link>
           </div>
         </div>
       )}

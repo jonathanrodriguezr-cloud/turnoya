@@ -42,3 +42,10 @@ export const ETIQUETA_ESTADO: Record<string, { texto: string; clases: string }> 
   cancelada: { texto: 'Cancelada', clases: 'bg-stone-200 text-stone-600' },
   no_asistio: { texto: 'No asistió', clases: 'bg-red-100 text-red-700' },
 }
+
+// Suma días a una fecha AAAA-MM-DD (por ejemplo, para "mañana")
+export function sumarDias(fecha: string, dias: number) {
+  const d = new Date(`${fecha}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + dias)
+  return d.toISOString().slice(0, 10)
+}

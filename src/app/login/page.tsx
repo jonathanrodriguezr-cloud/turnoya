@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { LogOut, Scissors } from 'lucide-react'
 import { backend } from '@/lib/backend'
 import { obtenerYo } from '@/lib/api'
 import type { Yo } from '@/lib/tipos'
@@ -23,6 +24,12 @@ function destinoSeguro() {
   const siguiente = new URLSearchParams(window.location.search).get('siguiente')
   return siguiente && siguiente.startsWith('/') && !siguiente.startsWith('//') ? siguiente : '/'
 }
+
+const botonPrincipal =
+  'w-full rounded-full bg-marca-600 px-4 py-3 text-center font-display uppercase tracking-wide text-white transition hover:bg-marca-700 disabled:opacity-50'
+
+const claseInput =
+  'w-full rounded-full border border-linea bg-white px-4 py-2.5 focus:border-tinta focus:outline-none focus:ring-2 focus:ring-marca-100'
 
 export default function Login() {
   const router = useRouter()
@@ -75,46 +82,50 @@ export default function Login() {
   }
 
   if (yo === undefined) {
-    return <div className="mx-auto h-80 max-w-sm animate-pulse rounded-2xl bg-stone-200" />
+    return <div className="mx-auto h-96 max-w-sm animate-pulse rounded-2xl bg-linea" />
   }
 
   if (yo) {
     return (
-      <div className="mx-auto max-w-sm space-y-4 rounded-2xl border border-stone-200 bg-white p-8 text-center">
-        <h1 className="text-xl font-bold">Ya iniciaste sesión</h1>
-        <p className="text-stone-600">
+      <div className="mx-auto max-w-sm space-y-4 rounded-2xl border-2 border-tinta bg-white p-8 text-center">
+        <h1 className="font-display text-3xl uppercase">Ya estás adentro</h1>
+        <p className="text-slate-600">
           {yo.email} · <span className="font-medium">{yo.rol}</span>
         </p>
-        <Link href={yo.rol === 'admin' ? '/admin' : '/reservar'} className="block rounded-lg bg-marca-600 px-4 py-2.5 font-medium text-white">
+        <Link href={yo.rol === 'admin' ? '/admin' : '/reservar'} className={`block ${botonPrincipal}`}>
           Continuar
         </Link>
-        <button onClick={salir} className="w-full rounded-lg border border-stone-300 px-4 py-2.5 hover:bg-stone-100">
-          Cerrar sesión
+        <button onClick={salir} className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-linea px-4 py-2.5 font-display uppercase tracking-wide hover:border-tinta">
+          <LogOut size={16} aria-hidden="true" /> Cerrar sesión
         </button>
       </div>
     )
   }
 
-  const claseInput = 'w-full rounded-lg border border-stone-300 px-3 py-2.5 focus:border-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-100'
-
   return (
-    <div className="mx-auto max-w-sm rounded-2xl border border-stone-200 bg-white p-8">
+    <div className="mx-auto max-w-sm rounded-2xl border-2 border-tinta bg-white p-8">
       <div className="mb-6 text-center">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-marca-600 text-xl text-white">✂</div>
-        <h1 className="text-xl font-bold">{modo === 'ingreso' ? 'Bienvenido de nuevo' : 'Crea tu cuenta'}</h1>
-        <p className="text-sm text-stone-500">
-          {modo === 'ingreso' ? 'Ingresa para reservar y ver tus citas' : 'Te toma menos de un minuto'}
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-marca-600 text-white">
+          <Scissors size={26} aria-hidden="true" />
+        </div>
+        <h1 className="font-display text-3xl uppercase">
+          {modo === 'ingreso' ? 'Bienvenido de nuevo' : 'Únete a TurnoYa'}
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">
+          {modo === 'ingreso' ? 'Ingresa para reservar y ver tus citas' : 'Crear tu cuenta toma menos de un minuto'}
         </p>
       </div>
 
       {/* Selector ingresar / registrarse */}
-      <div className="mb-5 grid grid-cols-2 rounded-lg bg-stone-100 p-1 text-sm">
+      <div className="mb-6 grid grid-cols-2 rounded-full bg-crema p-1">
         {(['ingreso', 'registro'] as const).map((m) => (
           <button
             key={m}
             type="button"
             onClick={() => cambiarModo(m)}
-            className={`rounded-md py-2 font-medium transition ${modo === m ? 'bg-white shadow-sm' : 'text-stone-500'}`}
+            className={`rounded-full py-2 font-display text-sm uppercase tracking-wide transition ${
+              modo === m ? 'bg-tinta text-crema' : 'text-slate-500 hover:text-tinta'
+            }`}
           >
             {m === 'ingreso' ? 'Ingresar' : 'Registrarse'}
           </button>
@@ -123,13 +134,13 @@ export default function Login() {
 
       <form onSubmit={enviar} noValidate className="space-y-4">
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Correo</span>
+          <span className="mb-1 block font-display text-sm uppercase tracking-wide">Correo</span>
           <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)}
             placeholder="nombre@correo.com" className={claseInput} />
         </label>
 
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Contraseña</span>
+          <span className="mb-1 block font-display text-sm uppercase tracking-wide">Contraseña</span>
           <input type="password" autoComplete={modo === 'ingreso' ? 'current-password' : 'new-password'}
             value={password} onChange={(e) => setPassword(e.target.value)}
             placeholder="Mínimo 8 caracteres" className={claseInput} />
@@ -137,15 +148,15 @@ export default function Login() {
 
         {modo === 'registro' && (
           <label className="block">
-            <span className="mb-1 block text-sm font-medium">Confirmar contraseña</span>
+            <span className="mb-1 block font-display text-sm uppercase tracking-wide">Confirmar contraseña</span>
             <input type="password" autoComplete="new-password" value={confirmacion}
               onChange={(e) => setConfirmacion(e.target.value)} className={claseInput} />
           </label>
         )}
 
-        {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        {error && <p className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700">{error}</p>}
 
-        <button disabled={cargando} className="w-full rounded-lg bg-marca-600 px-4 py-2.5 font-medium text-white hover:bg-marca-700 disabled:opacity-50">
+        <button disabled={cargando} className={botonPrincipal}>
           {cargando ? 'Un momento…' : modo === 'ingreso' ? 'Ingresar' : 'Crear cuenta'}
         </button>
       </form>

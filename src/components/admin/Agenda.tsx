@@ -1,20 +1,25 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { Check, ChevronLeft, ChevronRight, Trash2, UserX, X } from 'lucide-react'
 import { api } from '@/lib/api'
-import { formatoHora, formatoPrecio, hoyLocal, ETIQUETA_ESTADO } from '@/lib/formato'
-import type { Cita, EstadoCita } from '@/lib/tipos'
+import { formatoFecha, formatoHora, formatoPrecio, hoyLocal, sumarDias, ETIQUETA_ESTADO } from '@/lib/formato'
+import type { Cita, EstadoCita, Profesional } from '@/lib/tipos'
 
 export default function Agenda() {
   const [fecha, setFecha] = useState('')
+  const [profesionales, setProfesionales] = useState<Profesional[]>([])
   const [citas, setCitas] = useState<Cita[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState<number | null>(null)
 
-  // La fecha de hoy se lee en el navegador, no durante la compilación
+  // La fecha de hoy se lee en el navegador; los profesionales se cargan una sola vez
   useEffect(() => {
     setFecha(hoyLocal())
+    api<Profesional[]>('/api/profesionales')
+      .then(setProfesionales)
+      .catch((e) => setError(e.message))
   }, [])
 
   const cargar = useCallback(async () => {
@@ -68,79 +73,114 @@ export default function Agenda() {
     { titulo: 'Citas del día', valor: citas.length },
     { titulo: 'Pendientes', valor: pendientes },
     { titulo: 'Atendidas', valor: atendidas.length },
-    { titulo: 'Ingresos (atendidas)', valor: formatoPrecio(ingresos) },
+    { titulo: 'Ingresos', valor: formatoPrecio(ingresos) },
   ]
 
+  const botonIcono =
+    'rounded-full border border-linea p-1.5 transition disabled:opacity-50'
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* Navegación por días */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Agenda del día</h2>
-        <input
-          type="date"
-          value={fecha}
-          onChange={(e) => setFecha(e.target.value)}
-          className="rounded-lg border border-stone-300 px-3 py-2"
-        />
+        <h2 className="font-display text-2xl uppercase">
+          {fecha ? <span className="capitalize">{formatoFecha(`${fecha}T12:00:00-05:00`)}</span> : 'Agenda'}
+        </h2>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setFecha(sumarDias(fecha, -1))} aria-label="Día anterior" className="rounded-full border border-linea p-2 hover:bg-white">
+            <ChevronLeft size={18} aria-hidden="true" />
+          </button>
+          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)}
+            className="rounded-full border border-linea bg-white px-4 py-2 text-sm" />
+          <button onClick={() => setFecha(sumarDias(fecha, 1))} aria-label="Día siguiente" className="rounded-full border border-linea p-2 hover:bg-white">
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+          <button onClick={() => setFecha(hoyLocal())} className="rounded-full border-2 border-tinta px-4 py-1.5 font-display text-xs uppercase tracking-wide hover:bg-tinta hover:text-crema">
+            Hoy
+          </button>
+        </div>
       </div>
 
+      {/* Métricas */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {metricas.map((m) => (
-          <div key={m.titulo} className="rounded-xl bg-stone-100 p-4">
-            <p className="text-sm text-stone-500">{m.titulo}</p>
-            <p className="mt-1 text-2xl font-semibold">{m.valor}</p>
+          <div key={m.titulo} className="rounded-2xl border border-linea bg-white p-4">
+            <p className="text-sm text-slate-500">{m.titulo}</p>
+            <p className="mt-1 font-display text-3xl">{m.valor}</p>
           </div>
         ))}
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
 
+      {/* Columnas por profesional */}
       {cargando ? (
-        <div className="h-32 animate-pulse rounded-xl bg-stone-200" />
-      ) : citas.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-stone-300 p-6 text-center text-stone-500">
-          No hay citas para esta fecha.
-        </p>
+        <div className="grid gap-4 md:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-48 animate-pulse rounded-2xl bg-linea" />)}
+        </div>
       ) : (
-        <ul className="space-y-3">
-          {citas.map((c) => {
-            const estado = ETIQUETA_ESTADO[c.estado]
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {profesionales.map((p) => {
+            const delProfesional = citas.filter((c) => c.profesional_id === p.id)
             return (
-              <li key={c.id} className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <p className="font-medium">
-                    {formatoHora(c.inicio)}–{formatoHora(c.fin)} · {c.profesional}
-                  </p>
-                  <p className="text-sm text-stone-500">
-                    {c.cliente ?? 'Cliente'} · {c.servicio} · {formatoPrecio(c.precio)}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full px-3 py-1 text-xs font-medium ${estado.clases}`}>{estado.texto}</span>
-                  {c.estado === 'pendiente' && (
-                    <>
-                      <button disabled={ocupado === c.id} onClick={() => cambiarEstado(c, 'atendida')}
-                        className="rounded-lg border border-emerald-300 px-3 py-1.5 text-sm text-emerald-700 hover:bg-emerald-50 disabled:opacity-50">
-                        Atendida
-                      </button>
-                      <button disabled={ocupado === c.id} onClick={() => cambiarEstado(c, 'no_asistio')}
-                        className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100 disabled:opacity-50">
-                        No asistió
-                      </button>
-                      <button disabled={ocupado === c.id} onClick={() => cambiarEstado(c, 'cancelada')}
-                        className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm hover:bg-stone-100 disabled:opacity-50">
-                        Cancelar
-                      </button>
-                    </>
+              <section key={p.id} className="rounded-2xl border border-linea bg-white">
+                <header className="flex items-center justify-between border-b border-linea px-4 py-3">
+                  <h3 className="font-display text-lg uppercase">{p.nombre}</h3>
+                  <span className="rounded-full bg-crema px-2.5 py-0.5 text-xs text-slate-600">{delProfesional.length} citas</span>
+                </header>
+
+                <div className="space-y-3 p-3">
+                  {delProfesional.length === 0 ? (
+                    <p className="rounded-xl border-2 border-dashed border-linea py-6 text-center text-sm text-slate-400">Sin citas</p>
+                  ) : (
+                    delProfesional.map((c) => {
+                      const estado = ETIQUETA_ESTADO[c.estado]
+                      return (
+                        <article key={c.id} className="rounded-xl border border-linea p-3">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <p className="font-display text-lg">{formatoHora(c.inicio)}–{formatoHora(c.fin)}</p>
+                              <p className="text-sm">{c.cliente ?? 'Cliente'}</p>
+                              <p className="text-xs text-slate-500">{c.servicio} · {formatoPrecio(c.precio)}</p>
+                            </div>
+                            <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${estado.clases}`}>{estado.texto}</span>
+                          </div>
+
+                          <div className="mt-3 flex gap-1.5">
+                            {c.estado === 'pendiente' && (
+                              <>
+                                <button disabled={ocupado === c.id} onClick={() => cambiarEstado(c, 'atendida')}
+                                  aria-label="Marcar como atendida" title="Atendida"
+                                  className={`${botonIcono} text-emerald-700 hover:bg-emerald-50`}>
+                                  <Check size={16} aria-hidden="true" />
+                                </button>
+                                <button disabled={ocupado === c.id} onClick={() => cambiarEstado(c, 'no_asistio')}
+                                  aria-label="Marcar como no asistió" title="No asistió"
+                                  className={`${botonIcono} text-slate-600 hover:bg-slate-100`}>
+                                  <UserX size={16} aria-hidden="true" />
+                                </button>
+                                <button disabled={ocupado === c.id} onClick={() => cambiarEstado(c, 'cancelada')}
+                                  aria-label="Cancelar cita" title="Cancelar"
+                                  className={`${botonIcono} text-slate-600 hover:bg-slate-100`}>
+                                  <X size={16} aria-hidden="true" />
+                                </button>
+                              </>
+                            )}
+                            <button disabled={ocupado === c.id} onClick={() => eliminar(c)}
+                              aria-label="Eliminar cita" title="Eliminar"
+                              className={`${botonIcono} ml-auto text-red-600 hover:bg-red-50`}>
+                              <Trash2 size={16} aria-hidden="true" />
+                            </button>
+                          </div>
+                        </article>
+                      )
+                    })
                   )}
-                  <button disabled={ocupado === c.id} onClick={() => eliminar(c)} aria-label="Eliminar cita"
-                    className="rounded-lg px-2 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50">
-                    Eliminar
-                  </button>
                 </div>
-              </li>
+              </section>
             )
           })}
-        </ul>
+        </div>
       )}
     </div>
   )
