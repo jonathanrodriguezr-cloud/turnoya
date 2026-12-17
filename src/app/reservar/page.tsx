@@ -15,7 +15,8 @@ export default function Reservar() {
   const [paso, setPaso] = useState(1)
   const [servicioId, setServicioId] = useState<number | null>(null)
   const [profesionalId, setProfesionalId] = useState<number | null>(null)
-  const [fecha, setFecha] = useState(hoyLocal())
+  const [fecha, setFecha] = useState('')
+  const [hoy, setHoy] = useState('')
   const [hora, setHora] = useState<HoraLibre | null>(null)
   const [disp, setDisp] = useState<Disponibilidad | null>(null)
   const [cargandoHoras, setCargandoHoras] = useState(false)
@@ -27,8 +28,10 @@ export default function Reservar() {
   const servicio = servicios.find((s) => s.id === servicioId)
   const profesional = profesionales.find((p) => p.id === profesionalId)
 
-  // Carga inicial: usuario, servicios y profesionales; si viene ?servicio=ID lo preselecciona
+  // Carga inicial: fecha de hoy, usuario, servicios y profesionales; si viene ?servicio=ID lo preselecciona
   useEffect(() => {
+    setHoy(hoyLocal())
+    setFecha(hoyLocal())
     obtenerYo().then(setYo)
     Promise.all([api<Servicio[]>('/api/servicios'), api<Profesional[]>('/api/profesionales')])
       .then(([s, p]) => {
@@ -174,7 +177,7 @@ export default function Reservar() {
                 <input
                   type="date"
                   value={fecha}
-                  min={hoyLocal()}
+                  min={hoy}
                   onChange={(e) => { setFecha(e.target.value); setError('') }}
                   className="w-full rounded-lg border border-stone-300 px-3 py-2 sm:w-auto"
                 />

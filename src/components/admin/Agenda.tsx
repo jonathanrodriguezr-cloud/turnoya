@@ -6,13 +6,19 @@ import { formatoHora, formatoPrecio, hoyLocal, ETIQUETA_ESTADO } from '@/lib/for
 import type { Cita, EstadoCita } from '@/lib/tipos'
 
 export default function Agenda() {
-  const [fecha, setFecha] = useState(hoyLocal())
+  const [fecha, setFecha] = useState('')
   const [citas, setCitas] = useState<Cita[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState<number | null>(null)
 
+  // La fecha de hoy se lee en el navegador, no durante la compilación
+  useEffect(() => {
+    setFecha(hoyLocal())
+  }, [])
+
   const cargar = useCallback(async () => {
+    if (!fecha) return
     setCargando(true)
     setError('')
     try {
